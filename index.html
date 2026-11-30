@@ -6,6 +6,8 @@
   <title>Ageon — Less Work. More Business.</title>
   <meta name="description" content="Ageon builds custom AI solutions that automate repetitive tasks, reduce operational costs and help your business run more efficiently." />
   <meta name="theme-color" content="#000000" />
+  <meta name="ga4-measurement-id" content="" />
+  <script src="/analytics.js" defer></script>
   <meta property="og:title" content="Ageon — Less Work. More Business." />
   <meta property="og:description" content="Custom AI agents and automated workflows engineered to save time, reduce costs, and increase productivity." />
   <meta property="og:type" content="website" />
@@ -766,10 +768,10 @@
               <div id="contact-feedback" class="hidden rounded-xl border p-4 space-y-3 text-xs leading-relaxed" role="status" aria-live="polite">
                 <div id="contact-feedback-text"></div>
                 <div id="contact-copy-wrap" class="hidden flex flex-wrap items-center gap-3">
-                  <a id="mailto-enquiry-link" href="mailto:ageon.si@gmail.com" class="px-4 py-2 rounded-full bg-white text-black font-medium hover:bg-[#E4E4E7] transition-colors inline-flex items-center gap-1.5">
+                  <button id="mailto-enquiry-btn" type="button" class="px-4 py-2 rounded-full bg-white text-black font-medium hover:bg-[#E4E4E7] transition-colors inline-flex items-center gap-1.5">
                     <span>Send via Email App</span>
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
-                  </a>
+                  </button>
                   <button id="copy-enquiry-btn" type="button" class="px-3.5 py-2 rounded-full border border-[#383838] bg-[#141414] text-white font-medium hover:border-white transition-colors">
                     Copy Message
                   </button>
@@ -818,6 +820,7 @@
             <ul class="space-y-2 text-[#A1A1AA]">
               <li><button type="button" data-open-modal="privacy" class="hover:text-white transition-colors text-left">Privacy Policy</button></li>
               <li><button type="button" data-open-modal="terms" class="hover:text-white transition-colors text-left">Terms of Service</button></li>
+              <li><button id="analytics-settings" type="button" class="hidden hover:text-white transition-colors text-left">Analytics settings</button></li>
             </ul>
           </div>
 
@@ -847,6 +850,15 @@
       </div>
     </div>
   </footer>
+
+  <aside id="analytics-notice" class="hidden fixed z-[70] bottom-3 right-3 rounded-xl metallic-frame p-4 space-y-3 text-sm" style="width: min(calc(100% - 1.5rem), 24rem);" aria-label="Analytics preferences">
+    <p class="font-medium">Allow optional analytics?</p>
+    <p class="text-[#D4D4D8]">We use Google Analytics to understand visits and improve Ageon.</p>
+    <div class="flex flex-wrap gap-3">
+      <button id="analytics-decline" type="button" class="btn-secondary px-4 py-2">Decline</button>
+      <button id="analytics-allow" type="button" class="btn-secondary px-4 py-2">Allow analytics</button>
+    </div>
+  </aside>
 
   <!-- Accessible Legal Modal -->
   <div id="legal-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="legal-modal-title">
@@ -930,6 +942,8 @@
       /* Cal.com Fallback Handler */
       document.querySelectorAll('.cal-booking-cta').forEach((btn) => {
         btn.addEventListener('click', () => {
+          const placement = btn.closest('section[id], #mobile-menu');
+          window.ageonTrack?.('booking_click', { cta_location: placement?.id || 'header' });
           if (window.__ageonCalFailed || typeof window.Cal === 'undefined') {
             window.open(AGEON_CONFIG.calBookingUrl, '_blank', 'noopener,noreferrer');
             return;
@@ -943,6 +957,10 @@
             }, 1800);
           }
         });
+      });
+      window.Cal?.ns?.consultation?.('on', {
+        action: 'bookingSuccessfulV2',
+        callback: () => window.ageonTrack?.('consultation_booked')
       });
 
       /* Three.js 3D Intelligence Core */
@@ -1135,12 +1153,16 @@
       }
       if (compareSlider) {
         compareSlider.addEventListener('input', (e) => updateComparison(e.target.value));
+        compareSlider.addEventListener('change', (e) => {
+          window.ageonTrack?.('comparison_interaction', { interaction_type: 'slider', slider_position: Number(e.target.value) });
+        });
         updateComparison(compareSlider.value);
       }
       document.querySelectorAll('.compare-preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const preset = btn.getAttribute('data-compare-preset');
           if (compareSlider && preset) { compareSlider.value = preset; updateComparison(preset); }
+          window.ageonTrack?.('comparison_interaction', { interaction_type: 'preset', slider_position: Number(preset) });
           document.querySelectorAll('.compare-preset-btn').forEach((b) => {
             b.className = b === btn
               ? 'compare-preset-btn px-3.5 py-1.5 rounded-full text-xs bg-white text-black font-medium transition-colors'
@@ -1309,6 +1331,7 @@
       function runSimulation() {
         clearSimTimers();
         const scenario = SIM_SCENARIOS[activeScenarioKey];
+        window.ageonTrack?.('demo_run', { demo_scenario: activeScenarioKey });
         if (simStatusBadge) {
           simStatusBadge.textContent = 'RUNNING';
           simStatusBadge.className = 'text-xs font-mono px-3 py-1.5 rounded-full bg-white text-black font-medium';
@@ -1354,6 +1377,7 @@
       document.querySelectorAll('.sim-scenario-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeScenarioKey = btn.getAttribute('data-scenario') || 'lead';
+          window.ageonTrack?.('demo_scenario_select', { demo_scenario: activeScenarioKey });
           document.querySelectorAll('.sim-scenario-btn').forEach((b) => {
             const active = b === btn;
             b.setAttribute('aria-selected', String(active));
@@ -1414,6 +1438,7 @@
             const expanded = btn.getAttribute('aria-expanded') === 'true';
             const panel = document.getElementById(btn.getAttribute('aria-controls'));
             const icon = btn.querySelector('.faq-icon');
+            if (!expanded) window.ageonTrack?.('faq_open', { question_id: btn.id });
             btn.setAttribute('aria-expanded', String(!expanded));
             if (panel) panel.classList.toggle('is-open', !expanded);
             if (icon) icon.textContent = expanded ? '+' : '−';
@@ -1425,6 +1450,7 @@
       const talkBtn = document.getElementById('talk-to-ageon-btn');
       if (talkBtn) {
         talkBtn.addEventListener('click', () => {
+          window.ageonTrack?.('contact_click', { section_id: 'contact', cta_location: 'next-step' });
           const contact = document.getElementById('contact');
           const nameInput = document.getElementById('field-name');
           if (contact) contact.scrollIntoView({ behavior: 'smooth' });
@@ -1436,12 +1462,14 @@
       const feedbackBox = document.getElementById('contact-feedback');
       const feedbackText = document.getElementById('contact-feedback-text');
       const copyWrap = document.getElementById('contact-copy-wrap');
+      const mailtoBtn = document.getElementById('mailto-enquiry-btn');
       const copyBtn = document.getElementById('copy-enquiry-btn');
       const copyStatus = document.getElementById('copy-status-msg');
       const submitBtn = document.getElementById('contact-submit-btn');
       const submitLabel = document.getElementById('contact-submit-label');
 
       let lastValidatedSummary = '';
+      let enquiryMailto = '';
       let lastSubmittedFingerprint = '';
       let lastSubmittedAt = 0;
       const formLoadedAt = Date.now();
@@ -1527,10 +1555,7 @@
             `Requirements: ${message}`
           ].join('\n');
 
-          const mailtoLink = document.getElementById('mailto-enquiry-link');
-          if (mailtoLink) {
-            mailtoLink.setAttribute('href', `mailto:${AGEON_CONFIG.contactEmail}?subject=${encodeURIComponent(`New Business Enquiry — Ageon (${company})`)}&body=${encodeURIComponent(lastValidatedSummary)}`);
-          }
+          enquiryMailto = `mailto:${AGEON_CONFIG.contactEmail}?subject=${encodeURIComponent(`New Business Enquiry — Ageon (${company})`)}&body=${encodeURIComponent(lastValidatedSummary)}`;
 
           if (submitBtn) submitBtn.disabled = true;
           if (submitLabel) submitLabel.textContent = 'Sending...';
@@ -1544,6 +1569,7 @@
               });
               const data = await res.json().catch(() => ({}));
               if (!res.ok) throw new Error(data.error || 'Could not deliver your enquiry.');
+              if (data.ok === true) window.ageonTrack?.('generate_lead', { lead_source: 'contact_form' });
               lastSubmittedFingerprint = fingerprint;
               lastSubmittedAt = Date.now();
               feedbackBox.className = 'rounded-xl border border-white/30 bg-[#141414] p-4 text-xs text-white';
@@ -1564,6 +1590,14 @@
           feedbackBox.classList.remove('hidden');
           if (submitBtn) submitBtn.disabled = false;
           if (submitLabel) submitLabel.textContent = 'Send Message';
+        });
+      }
+
+      if (mailtoBtn) {
+        mailtoBtn.addEventListener('click', () => {
+          if (!enquiryMailto) return;
+          window.ageonTrack?.('email_click', { cta_location: 'contact_form' });
+          window.location.href = enquiryMailto;
         });
       }
 
@@ -1610,9 +1644,10 @@
         privacy: {
           title: 'Privacy Policy',
           paragraphs: [
-            'Ageon (operated under Kamen, Mumbai, India) collects only the contact and business information you voluntarily provide when booking a consultation or submitting an enquiry on ageon.kamen.in.',
+            'Ageon (operated under Kamen, Mumbai, India) collects the contact and business information you voluntarily provide when booking a consultation or submitting an enquiry on ageon.kamen.in.',
             'To deliver these services reliably, we use trusted third-party service providers: Cal.com for consultation scheduling and booking management; Google (Google Calendar, Google Meet, and Gmail) for hosting scheduled calls and email correspondence; and Resend for transactional delivery of contact form submissions to ageon.si@gmail.com.',
-            'Your information is used solely to schedule consultations, evaluate your operational requirements, and respond to your enquiry. We never sell or rent your personal data to third parties.',
+            'We use that information to schedule consultations, evaluate your requirements, and respond to your enquiry. We never sell or rent your personal data to third parties.',
+            'If you allow optional analytics, Google Analytics uses cookies to measure visits, traffic sources, and interactions such as clicks, scrolling, and completed enquiries or bookings. We do not send contact form entries or booking details to Google Analytics. You can change your choice under Analytics settings in the footer.',
             'To request access to, correction of, or deletion of your information, email ageon.si@gmail.com.'
           ]
         },
